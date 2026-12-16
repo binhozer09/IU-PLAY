@@ -23,6 +23,8 @@
     });
   } catch (_) {}
   window.doramaxGetLikeCount = id => Number(counts.get(String(id))?.likes_count || 0);
+  // Atualiza a fileira assim que o script social inicia, sem esperar a rede.
+  if (counts.size) window.dispatchEvent(new Event("doramax:counts-updated"));
   const liked = new Set();
   window.doramaxGetLikedIds = () => Array.from(liked);
   window.doramaxIsLiked = id => liked.has(String(id || ""));
