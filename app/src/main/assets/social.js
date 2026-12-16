@@ -9,6 +9,20 @@
   const GUEST_LIKES_KEY = "doramax_social_guest_likes_v1";
   const USER_LIKES_CACHE_KEY = "doramax_social_user_likes_cache_v1";
   const counts = new Map();
+  const COUNTS_CACHE_KEY = "doramax_social_counts_cache_v1";
+  // Mostra as últimas contagens salvas antes da primeira resposta do Supabase.
+  // Isso evita que "Em alta" fique vazio durante a conexão inicial.
+  try {
+    const cached = JSON.parse(localStorage.getItem(COUNTS_CACHE_KEY) || "[]");
+    if (Array.isArray(cached)) cached.forEach(row => {
+      if (row && row.video_id) counts.set(String(row.video_id), {
+        video_id: String(row.video_id),
+        likes_count: Math.max(0, Number(row.likes_count) || 0),
+        shares_count: Math.max(0, Number(row.shares_count) || 0)
+      });
+    });
+  } catch (_) {}
+  window.doramaxGetLikeCount = id => Number(counts.get(String(id))?.likes_count || 0);
   const liked = new Set();
   window.doramaxGetLikedIds = () => Array.from(liked);
   window.doramaxIsLiked = id => liked.has(String(id || ""));
@@ -128,12 +142,24 @@
     if (refreshPromise) return refreshPromise;
     refreshPromise = (async () => {
       try {
-        const response = await fetch(API + "/rest/v1/video_social_counts?select=video_id,likes_count,shares_count&limit=1000", {
-          headers: headers(), cache: "no-store"
-        });
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 9000);
+        let response;
+        try {
+          response = await fetch(API + "/rest/v1/video_social_counts?select=video_id,likes_count,shares_count&limit=1000", {
+            headers: headers(), cache: "no-store", signal: controller.signal
+          });
+        } finally { clearTimeout(timeout); }
         if (!response.ok) throw new Error("HTTP " + response.status);
         const rows = await response.json();
-        if (Array.isArray(rows)) rows.forEach(row => counts.set(row.video_id, row));
+        if (Array.isArray(rows)) {
+          rows.forEach(row => counts.set(String(row.video_id), {
+            ...row,
+            likes_count: Math.max(0, Number(row.likes_count) || 0),
+            shares_count: Math.max(0, Number(row.shares_count) || 0)
+          }));
+          try { localStorage.setItem(COUNTS_CACHE_KEY, JSON.stringify(rows)); } catch (_) {}
+        }
         window.doramaxGetLikeCount = id => Number(counts.get(String(id))?.likes_count || 0);
         updateVideoCards();
         window.dispatchEvent(new Event("doramax:counts-updated"));
