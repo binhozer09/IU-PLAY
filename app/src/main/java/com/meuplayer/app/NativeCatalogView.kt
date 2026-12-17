@@ -316,8 +316,8 @@ class NativeCatalogView(context: Context) : FrameLayout(context) {
                 setTextColor(Color.WHITE)
                 textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
-                maxLines = 3
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxLines = Int.MAX_VALUE
+                ellipsize = null
                 gravity = Gravity.BOTTOM
                 setPadding(dp(context, 9), dp(context, 8), dp(context, 9), dp(context, 11))
                 background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.TRANSPARENT, Color.argb(205, 8, 12, 20), Color.argb(245, 8, 12, 20)))
@@ -346,8 +346,8 @@ class NativeCatalogView(context: Context) : FrameLayout(context) {
                 setTextColor(Color.rgb(231, 235, 242))
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxLines = Int.MAX_VALUE
+                ellipsize = null
                 setPadding(dp(context, 1), dp(context, 8), dp(context, 1), 0)
             }
             card.addView(title)
